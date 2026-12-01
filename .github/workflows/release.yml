@@ -20,6 +20,7 @@ jobs:
           python -m pip install --upgrade ".[dev]" build twine
           ruff check .
           ruff format --check .
+          python -m mypy src/
           pytest
           python -m build
           python -m twine check dist/*
