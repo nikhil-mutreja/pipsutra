@@ -2,6 +2,13 @@
 
 All notable changes to PipSutra are documented here.
 
+## [0.2.1] - 2026-12-01
+
+### Fixed
+
+- Avoid filename collisions in `save_scan_snapshot()` when multiple snapshots
+  are written within the same clock tick on Windows.
+
 ## [0.2.0] - 2026-12-01
 
 ### Added

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pipsutra"
-version = "0.2.0"
+version = "0.2.1"
 description = "Python dependency trust and security analysis, developed by Nikhil Mutreja"
 readme = "README.md"
 authors = [{ name = "Nikhil Mutreja" }]
