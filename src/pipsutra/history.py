@@ -32,6 +32,10 @@ def save_scan_snapshot(report: ScanReport, *, history_dir: Path | None = None) -
     target_dir.mkdir(parents=True, exist_ok=True)
     ts = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")
     out_path = target_dir / f"scan-{ts}.json"
+    counter = 1
+    while out_path.exists():
+        out_path = target_dir / f"scan-{ts}-{counter}.json"
+        counter += 1
     out_path.write_text(report.model_dump_json(indent=2) + "\n", encoding="utf-8")
     return out_path
 
@@ -51,7 +55,7 @@ def load_scan_history(
         except Exception:
             continue
 
-    reports.sort(key=lambda item: item[1].generated_at)
+    reports.sort(key=lambda item: (item[1].generated_at, item[0].name))
     entries: list[HistoryEntry] = []
     prev_vulns: set[tuple[str, str, str]] | None = None
     prev_pkg_count: int | None = None
