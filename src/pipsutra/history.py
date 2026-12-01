@@ -31,10 +31,11 @@ def save_scan_snapshot(report: ScanReport, *, history_dir: Path | None = None) -
     target_dir = history_dir or default_history_dir(report.project_path)
     target_dir.mkdir(parents=True, exist_ok=True)
     ts = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")
-    out_path = target_dir / f"scan-{ts}.json"
-    counter = 1
-    while out_path.exists():
-        out_path = target_dir / f"scan-{ts}-{counter}.json"
+    counter = 0
+    while True:
+        out_path = target_dir / f"scan-{ts}-{counter:03d}.json"
+        if not out_path.exists():
+            break
         counter += 1
     out_path.write_text(report.model_dump_json(indent=2) + "\n", encoding="utf-8")
     return out_path
