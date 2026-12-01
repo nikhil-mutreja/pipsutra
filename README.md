@@ -4,45 +4,58 @@
 
 **Developed by Nikhil Mutreja.**
 
-PipSutra is an early-stage dependency trust inspector for Python projects. It
-inventories the selected environment, checks installed project dependencies
-against the [OSV vulnerability database](https://osv.dev/), and applies a small
-set of transparent Python AST rules to project source code. It is developed by
-Nikhil Mutreja with a focus on explainable evidence rather than opaque
-“safe/unsafe” verdicts.
+PipSutra is a dependency trust and security inspector for Python projects. It
+inventories declared manifests, lockfiles, and installed environments, checks
+resolved/installed dependencies against the
+[OSV vulnerability database](https://osv.dev/) (with caching and offline mode),
+applies explainable Python AST rules to project source code, and exports JSON
+or SARIF v2.1.0 reports.
 
-> **Release scope:** v0.1.0 is an alpha release. Its checks are useful signals,
-> not proof that a project or package is safe. Static rules can produce false
-> positives and false negatives. Vulnerability results depend on OSV data and
-> network availability. Package provenance/attestation verification,
-> lockfile-native resolution, dynamic analysis, and malware verdicts are not
-> included in this release.
+> **Release scope:** v0.2.0 is an alpha release. Its checks are evidence-based
+> signals, not proof that a project or package is safe. Static rules can produce
+> false positives and false negatives. Vulnerability results depend on OSV data,
+> cache freshness, and network availability. Package provenance/attestation
+> verification, full dependency solving, dynamic analysis, and malware verdicts
+> are not included in this release.
 
 ## What it checks
 
-| Capability | v0.1.0 behavior |
+| Capability | v0.2.0 behavior |
 |---|---|
-| Dependency inventory | Reads `requirements.txt`, `pyproject.toml`, and installed distribution metadata |
-| Dependency graph | Infers edges from installed `Requires-Dist` metadata |
-| Vulnerabilities | Queries OSV for exact installed versions of direct and reachable dependencies |
-| Source checks | Applies documented AST rules to Python files in the selected project |
-| Reports | Terminal summary and versioned JSON report |
+| Dependency inventory | Reads `requirements.txt`, `pyproject.toml` (PEP 621, PEP 735, Poetry), `poetry.lock`, `uv.lock`, `Pipfile.lock`, and installed distribution metadata |
+| Dependency graph | Infers edges from installed `Requires-Dist` metadata and lockfile dependency tables |
+| Vulnerabilities | Queries OSV with retries, local caching, `--offline` mode, alias deduplication, CVE/GHSA IDs, affected ranges, static reachability signals, and guidance-only remediation |
+| Source checks | Applies 10 documented AST rules (`DG-PY-001`–`DG-PY-010`) with `--exclude` glob support |
+| Licenses & Health | Inspects license metadata with confidence (`pipsutra licenses`) and PyPI maintenance signals (`pipsutra health`) |
+| SBOM & Reports | Terminal summary, versioned JSON, SARIF v2.1.0 (`--format sarif`), CycloneDX 1.5 & SPDX 2.3 (`pipsutra sbom`) |
+| CI/CD & Trends | `--fail-on`, `[policy]` rules, `[[suppressions]]` with expiry, `--baseline`, `pipsutra diff`, and `pipsutra history` |
 | Risk summary | Transparent heuristic for prioritization; not a probability or safety verdict |
 
 ### Static rules
 
-- `DG-PY-001`: calls to `eval()` or `exec()` — dynamic code execution.
-- `DG-PY-002`: `os.system()` — shell-mediated command execution.
-- `DG-PY-003`: subprocess calls with the literal `shell=True`.
-- `DG-PY-004`: `pickle.loads()` — unsafe if input is untrusted.
+| Rule | Pattern | Default Severity | Typical Confidence |
+|---|---|---|---|
+| `DG-PY-001` | `eval()` or `exec()` dynamic code execution | HIGH | HIGH |
+| `DG-PY-002` | `os.system()` shell command execution | MEDIUM | MEDIUM |
+| `DG-PY-003` | `subprocess.*` with literal `shell=True` | HIGH | HIGH |
+| `DG-PY-004` | `pickle.loads()` deserialization | HIGH | HIGH |
+| `DG-PY-005` | Hardcoded secrets, tokens, or private keys | HIGH / MEDIUM | HIGH / MEDIUM |
+| `DG-PY-006` | Insecure TLS (`verify=False`, `ssl._create_unverified_context`, `ssl.CERT_NONE`) | HIGH | HIGH / MEDIUM |
+| `DG-PY-007` | Unsafe YAML loading (`yaml.load()` without `SafeLoader`, `yaml.unsafe_load()`) | HIGH | HIGH |
+| `DG-PY-008` | Weak cryptographic hashes (`hashlib.md5`, `hashlib.sha1` without `usedforsecurity=False`) | MEDIUM | MEDIUM |
+| `DG-PY-009` | Potentially unsafe temp files (`tempfile.mktemp`, hardcoded `/tmp/` `open()`) | MEDIUM | HIGH / LOW |
+| `DG-PY-010` | Risky deserialization (`pickle.load`, `marshal`, `shelve`, `dill`, `cloudpickle`, `jsonpickle`) | HIGH | HIGH |
 
-These rules identify code patterns, not malicious intent. The `confidence` field
-expresses confidence that the syntactic pattern was detected; it is not a
-confidence score that the code is malicious or exploitable. For example, `eval()`
-may be used in a constrained internal context, and a finding does not prove an
-exploitable vulnerability. Conversely, the absence of findings does not prove
-that source code is safe. The initial rules do not perform taint analysis,
-interprocedural analysis, alias resolution, or semantic sandboxing.
+These rules identify syntactic code patterns, not malicious intent or proven
+exploitability. `severity` reflects potential impact, while `confidence`
+reflects how reliably the syntactic pattern indicates a real issue. For example:
+- `DG-PY-005` can match test fixtures or non-secret strings assigned to
+  sensitive-sounding variable names.
+- `DG-PY-008` flags MD5/SHA-1 when `usedforsecurity=False` is not specified, even
+  if used for non-security checksums.
+- `DG-PY-009` flags hardcoded `/tmp/` paths with `LOW` confidence.
+- PipSutra does not perform taint analysis, interprocedural dataflow analysis, or
+  semantic sandboxing; absence of findings does not prove code is safe.
 
 ## Install
 
@@ -52,11 +65,11 @@ Python 3.11 or newer is required.
 python -m venv .venv
 # Linux/macOS
 source .venv/bin/activate
-# Windows PowerShell: .venv\\Scripts\\Activate.ps1
+# Windows PowerShell: .venv\Scripts\Activate.ps1
 python -m pip install pipsutra
 
-# Verify the installed version and developer attribution
-pipsutra version
+# Verify the installed version
+pipsutra --version
 ```
 
 For development from a source checkout:
@@ -67,16 +80,60 @@ python -m pip install -e ".[dev]"
 
 ## Quick start
 
-Run a complete scan (OSV requires an internet connection):
+Run a complete scan (OSV requires an internet connection on first query):
 
 ```bash
-pipsutra scan --project . --output pipsutra-report.json
+pipsutra scan --project .
 ```
 
-Run offline source checks and inventory without contacting OSV:
+Export a JSON report:
 
 ```bash
-pipsutra scan --project . --no-osv --output pipsutra-report.json
+pipsutra scan --project . --format json --output pipsutra-report.json
+```
+
+Export a SARIF v2.1.0 report for GitHub Code Scanning:
+
+```bash
+pipsutra scan --project . --format sarif --output results.sarif
+```
+
+Run in offline mode using cached OSV responses (uncached packages are marked
+`unknown` and force an incomplete `UNKNOWN` risk level):
+
+```bash
+pipsutra scan --project . --offline
+```
+
+Skip OSV checks entirely:
+
+```bash
+pipsutra scan --project . --no-osv
+```
+
+Gate CI on findings at or above a severity threshold:
+
+```bash
+pipsutra scan --project . --fail-on high --ci
+```
+
+Compare against a baseline JSON report so CI only fails on newly introduced
+findings:
+
+```bash
+pipsutra scan --project . --baseline baseline.json --fail-on high
+```
+
+Initialize a `.pipsutra.toml` configuration file:
+
+```bash
+pipsutra config init
+```
+
+Exclude paths from static analysis:
+
+```bash
+pipsutra scan --project . --exclude "tests/**" --exclude "docs/**"
 ```
 
 Run only dependency inventory:
@@ -85,61 +142,91 @@ Run only dependency inventory:
 pipsutra inventory --project . --output pipsutra-inventory.json
 ```
 
-Inspect a different installed environment:
+Generate a CycloneDX 1.5 or SPDX 2.3 SBOM:
 
 ```bash
-pipsutra scan --project . --environment /path/to/.venv
+pipsutra sbom --project . --format cyclonedx --output sbom.cdx.json
+pipsutra sbom --project . --format spdx --output sbom.spdx.json
 ```
 
-Set the OSV request timeout (seconds):
+Inspect dependency licenses and package health signals:
 
 ```bash
-pipsutra scan --project . --timeout 20
+pipsutra licenses --project .
+pipsutra health --project .
 ```
 
-Use the scanner as a CI gate (the command exits with status `1` when a finding
-meets or exceeds the selected severity):
+Compare two scan reports (e.g. `main` vs feature branch) or track local scan
+history:
 
 ```bash
-pipsutra scan --project . --fail-on high
+pipsutra diff main-report.json branch-report.json
+pipsutra scan --project . --save-history
+pipsutra history --project .
 ```
 
-The default is `--fail-on none`, which reports findings without failing the
-process. An `UNKNOWN` severity does not meet a severity threshold.
+### Exit codes
+
+- `0`: Scan completed and no findings met the `--fail-on` threshold.
+- `1`: One or more findings met or exceeded the `--fail-on` severity threshold.
+- `2`: Invalid configuration, unreadable/malformed manifest or lockfile, invalid
+  baseline file, or missing project/environment directory.
+
+## GitHub Actions example
+
+```yaml
+name: PipSutra Security Scan
+
+on: [push, pull_request]
+
+jobs:
+  pipsutra:
+    runs-on: ubuntu-latest
+    permissions:
+      security-events: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install pipsutra
+      - run: pipsutra scan --project . --format sarif --output results.sarif --fail-on high --ci
+      - uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: results.sarif
+```
 
 ## How dependency discovery works
 
-- Declared main dependencies are read from `requirements.txt` and
-  `[project].dependencies` in `pyproject.toml`.
-- Optional dependency groups in `[project.optional-dependencies]` are recorded
-  but are not treated as selected installation roots.
-- Installed distributions are read from metadata in the selected environment;
-  PipSutra does not import or execute installed package modules.
-- Edges are inferred from installed `Requires-Dist` metadata when the child is
-  installed and its environment marker evaluates true in the running Python
-  environment.
-- Vulnerability checks cover installed packages reachable from declared main
-  dependencies. Unlinked packages in the environment are not sent to OSV.
+- Declared dependencies are read from `requirements.txt` (including backslash
+  line continuations) and `pyproject.toml` (`[project].dependencies`,
+  `[project].optional-dependencies`, `[dependency-groups]`, and
+  `[tool.poetry]`).
+- Lockfile-resolved packages are read from `poetry.lock`, `uv.lock`, and
+  `Pipfile.lock` (`resolution_source="lockfile"`).
+- Installed distributions are read from metadata in the selected environment
+  (`resolution_source="installed"`); PipSutra does not import or execute
+  installed package modules.
+- When both an installed environment and a lockfile are present, version
+  mismatches are surfaced as warnings and mark `discovery_status="partial"`.
 
-This is not a full dependency resolver. v0.1.0 does not resolve version
-constraints, validate that installed versions satisfy declared specifiers, or
-support lockfiles, nested requirements, constraints files, editable installs,
-VCS requirements, line continuations, or selecting optional groups. Common pip
-index/installer options and inline `--hash` tokens are ignored because they do
-not declare dependencies. Marker evaluation reflects the current
-interpreter/platform only. Dependency graph accuracy therefore depends
-on the metadata available in the installed environment.
+This is not a full dependency solver. Dynamic `pyproject.toml` fields, nested
+`-r`/`-c` requirements, editable `-e` installs, and VCS URLs are not resolved.
 
-## Privacy and network behavior
+## Privacy, caching, and network behavior
 
 - Inventory and AST checks run locally.
-- AST analysis reads `.py` files under the project and skips common generated or
-  environment directories such as `.git`, `.venv`, `venv`, `site-packages`, and
-  `__pycache__`.
 - The OSV check sends package names, versions, and the PyPI ecosystem identifier
   to the public OSV API. It does not upload project source files.
-- Use `--no-osv` to disable network vulnerability checks.
-- PipSutra does not install packages or execute package code.
+- OSV responses are cached per `(package, version)` under
+  `$PIPSUTRA_CACHE_DIR` or `~/.cache/pipsutra/osv` (24-hour TTL for online
+  queries).
+- `--offline` reads cached responses (including expired entries) without network
+  requests; packages without cached data are marked `unknown` and reflected in
+  scan completeness (`checks.osv` is `partial` or `failed`, never a false clean
+  scan).
 
 ## Understanding the risk score
 
@@ -154,17 +241,10 @@ The score adds fixed weights for detected findings and caps the result at 100:
 | UNKNOWN | 8 |
 
 Score bands are 0–19 LOW, 20–44 MEDIUM, 45–74 HIGH, and 75–100 CRITICAL.
-Incomplete checks force the overall level to UNKNOWN. The score is a
-prioritization heuristic, not a calibrated probability, exploitability
-assessment, or certification. The JSON report includes the underlying findings
-so teams can review evidence rather than relying on the aggregate score. The
-versioned report schema is published at
+Incomplete checks force the overall level to `UNKNOWN`. The score is a
+prioritization heuristic, not a calibrated probability or safety certification.
+The JSON report schema is published at
 [`docs/schemas/scan-report.schema.json`](docs/schemas/scan-report.schema.json).
-
-An OSV request failure is reported separately; it must not be interpreted as a
-clean vulnerability result. An empty result means OSV returned no matching
-records for the queried package versions at scan time, not that the packages
-are guaranteed safe.
 
 ## Development
 
@@ -173,7 +253,7 @@ python -m pip install -e ".[dev]"
 pytest
 ruff check .
 ruff format --check .
-mypy src/pipsutra
+mypy src
 ```
 
 ## Changelog
@@ -193,10 +273,3 @@ for production security decisions.
 ## License
 
 Apache-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
-
-## Project status
-
-Alpha / research-oriented development. Interfaces and report schemas may
-change before v1.0.0. See [the architecture](docs/ARCHITECTURE.md) and
-[research methodology](docs/RESEARCH_METHODOLOGY.md) for current design and
-limitations.

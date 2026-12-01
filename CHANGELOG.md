@@ -2,6 +2,52 @@
 
 All notable changes to PipSutra are documented here.
 
+## [0.2.0] - 2026-12-01
+
+### Added
+
+- Lockfile support for `poetry.lock`, `uv.lock`, and `Pipfile.lock`, plus
+  Poetry `[tool.poetry]` and PEP 735 `[dependency-groups]` in `pyproject.toml`
+  and backslash line continuations in `requirements.txt`.
+- Resolution-source tracking (`installed`, `lockfile`, `declared`) and
+  package vulnerability status (`vulnerable`, `unaffected`, `unknown`, `skipped`).
+- OSV vulnerability intelligence upgrades: bounded retries with `Retry-After`
+  support for HTTP 429/5xx, local JSON response caching (`PIPSUTRA_CACHE_DIR`
+  or `~/.cache/pipsutra/osv`), `--offline` cache-only mode, alias
+  deduplication, and extracted CVE/GHSA IDs, affected ranges, and fixed versions.
+- Six new Python AST static analysis rules (`DG-PY-005` through `DG-PY-010`)
+  covering hardcoded secrets/API keys, insecure TLS verification, unsafe YAML
+  loading, weak cryptographic hashes, unsafe temporary-file usage, and risky
+  deserialization patterns.
+- SARIF v2.1.0 report generation (`--format sarif`) for GitHub Code Scanning.
+- Baseline comparison (`--baseline`) to isolate newly introduced findings in CI.
+- Configuration support via `.pipsutra.toml` (`pipsutra config init`),
+  `[policy]` rules (`fail_on`, `allow_unknown_licenses`, `require_lockfile`,
+  `license_allowlist`, `license_denylist`), `[[suppressions]]` with reasons and
+  expiration dates, `--exclude` glob patterns, `--ci` compact output, and
+  `pipsutra --version`.
+- Static vulnerability reachability signals (`usage_detected`,
+  `no_usage_detected`, `unknown`) via AST import inspection.
+- Guidance-only remediation suggestions (patched version, safe range, major
+  upgrade flag, and affected manifest/lockfile sources).
+- License compliance inspection (`pipsutra licenses`) with source and confidence
+  metadata.
+- CycloneDX 1.5 and SPDX 2.3 SBOM generation (`pipsutra sbom`).
+- Package health and maintenance risk indicators (`pipsutra health`) from PyPI
+  metadata with local caching and `--offline` support.
+- Pull-request dependency change review (`pipsutra diff`) and local scan
+  history/trend tracking (`pipsutra scan --save-history` and `pipsutra history`).
+
+### Limitations
+
+- Lockfile parsing reads resolved versions from lockfiles without running a full
+  package solver; dynamic `pyproject.toml` fields and `-r`/`-e`/VCS
+  requirements remain unsupported.
+- Offline mode depends on previously cached OSV responses; uncached packages are
+  marked `unknown` and result in an incomplete scan (`UNKNOWN` risk level).
+- AST rules remain syntactic pattern detectors without taint or dataflow
+  analysis and can produce false positives and false negatives.
+
 ## [0.1.0] - 2026-12-01
 
 ### Added

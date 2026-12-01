@@ -1,5 +1,43 @@
 {
   "$defs": {
+    "BaselineDiff": {
+      "properties": {
+        "baseline_path": {
+          "title": "Baseline Path",
+          "type": "string"
+        },
+        "new_vulnerabilities": {
+          "default": 0,
+          "title": "New Vulnerabilities",
+          "type": "integer"
+        },
+        "resolved_vulnerabilities": {
+          "default": 0,
+          "title": "Resolved Vulnerabilities",
+          "type": "integer"
+        },
+        "new_static_findings": {
+          "default": 0,
+          "title": "New Static Findings",
+          "type": "integer"
+        },
+        "resolved_static_findings": {
+          "default": 0,
+          "title": "Resolved Static Findings",
+          "type": "integer"
+        },
+        "unchanged_findings": {
+          "default": 0,
+          "title": "Unchanged Findings",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "baseline_path"
+      ],
+      "title": "BaselineDiff",
+      "type": "object"
+    },
     "Dependency": {
       "properties": {
         "name": {
@@ -139,6 +177,13 @@
           "title": "Edges",
           "type": "array"
         },
+        "lockfiles_used": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Lockfiles Used",
+          "type": "array"
+        },
         "missing_declared": {
           "items": {
             "type": "string"
@@ -168,6 +213,59 @@
         "environment_path"
       ],
       "title": "Inventory",
+      "type": "object"
+    },
+    "LicenseInfo": {
+      "properties": {
+        "package": {
+          "title": "Package",
+          "type": "string"
+        },
+        "normalized_name": {
+          "title": "Normalized Name",
+          "type": "string"
+        },
+        "version": {
+          "title": "Version",
+          "type": "string"
+        },
+        "license": {
+          "title": "License",
+          "type": "string"
+        },
+        "source": {
+          "title": "Source",
+          "type": "string"
+        },
+        "confidence": {
+          "enum": [
+            "HIGH",
+            "MEDIUM",
+            "LOW"
+          ],
+          "title": "Confidence",
+          "type": "string"
+        },
+        "status": {
+          "default": "allowed",
+          "enum": [
+            "allowed",
+            "denied",
+            "unknown"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "package",
+        "normalized_name",
+        "version",
+        "license",
+        "source",
+        "confidence"
+      ],
+      "title": "LicenseInfo",
       "type": "object"
     },
     "Package": {
@@ -217,6 +315,27 @@
           "default": true,
           "title": "Metadata Complete",
           "type": "boolean"
+        },
+        "resolution_source": {
+          "default": "installed",
+          "enum": [
+            "installed",
+            "lockfile",
+            "declared"
+          ],
+          "title": "Resolution Source",
+          "type": "string"
+        },
+        "vulnerability_status": {
+          "default": "unknown",
+          "enum": [
+            "vulnerable",
+            "unaffected",
+            "unknown",
+            "skipped"
+          ],
+          "title": "Vulnerability Status",
+          "type": "string"
         }
       },
       "required": [
@@ -225,6 +344,100 @@
         "version"
       ],
       "title": "Package",
+      "type": "object"
+    },
+    "PolicyViolation": {
+      "properties": {
+        "policy": {
+          "title": "Policy",
+          "type": "string"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        },
+        "severity": {
+          "default": "MEDIUM",
+          "enum": [
+            "LOW",
+            "MEDIUM",
+            "HIGH"
+          ],
+          "title": "Severity",
+          "type": "string"
+        }
+      },
+      "required": [
+        "policy",
+        "message"
+      ],
+      "title": "PolicyViolation",
+      "type": "object"
+    },
+    "RemediationSuggestion": {
+      "properties": {
+        "package": {
+          "title": "Package",
+          "type": "string"
+        },
+        "current_version": {
+          "title": "Current Version",
+          "type": "string"
+        },
+        "suggested_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Suggested Version"
+        },
+        "safe_version_range": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Safe Version Range"
+        },
+        "is_major_upgrade": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Is Major Upgrade"
+        },
+        "manifest_sources": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Manifest Sources",
+          "type": "array"
+        },
+        "guidance": {
+          "title": "Guidance",
+          "type": "string"
+        }
+      },
+      "required": [
+        "package",
+        "current_version",
+        "guidance"
+      ],
+      "title": "RemediationSuggestion",
       "type": "object"
     },
     "RiskSummary": {
@@ -299,6 +512,18 @@
           "title": "Line",
           "type": "integer"
         },
+        "column": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Column"
+        },
         "evidence": {
           "title": "Evidence",
           "type": "string"
@@ -320,6 +545,53 @@
         "recommendation"
       ],
       "title": "StaticFinding",
+      "type": "object"
+    },
+    "SuppressionRecord": {
+      "properties": {
+        "finding_id": {
+          "title": "Finding Id",
+          "type": "string"
+        },
+        "target": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Target"
+        },
+        "reason": {
+          "title": "Reason",
+          "type": "string"
+        },
+        "expires": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Expires"
+        },
+        "expired": {
+          "default": false,
+          "title": "Expired",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "finding_id",
+        "reason"
+      ],
+      "title": "SuppressionRecord",
       "type": "object"
     },
     "VulnerabilityFinding": {
@@ -353,6 +625,34 @@
           "title": "Aliases",
           "type": "array"
         },
+        "cve_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Cve Ids",
+          "type": "array"
+        },
+        "ghsa_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Ghsa Ids",
+          "type": "array"
+        },
+        "affected_ranges": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Affected Ranges",
+          "type": "array"
+        },
+        "fixed_versions": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Fixed Versions",
+          "type": "array"
+        },
         "references": {
           "items": {
             "type": "string"
@@ -369,6 +669,39 @@
           "default": "OSV",
           "title": "Source",
           "type": "string"
+        },
+        "from_cache": {
+          "default": false,
+          "title": "From Cache",
+          "type": "boolean"
+        },
+        "reachability_status": {
+          "default": "unknown",
+          "enum": [
+            "usage_detected",
+            "no_usage_detected",
+            "unknown"
+          ],
+          "title": "Reachability Status",
+          "type": "string"
+        },
+        "usage_locations": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Usage Locations",
+          "type": "array"
+        },
+        "remediation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RemediationSuggestion"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         }
       },
       "required": [
@@ -441,6 +774,60 @@
         "type": "string"
       },
       "title": "Errors",
+      "type": "array"
+    },
+    "offline": {
+      "default": false,
+      "title": "Offline",
+      "type": "boolean"
+    },
+    "osv_cache_hits": {
+      "default": 0,
+      "title": "Osv Cache Hits",
+      "type": "integer"
+    },
+    "osv_unknown_packages": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Osv Unknown Packages",
+      "type": "array"
+    },
+    "baseline_diff": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/BaselineDiff"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "licenses": {
+      "items": {
+        "$ref": "#/$defs/LicenseInfo"
+      },
+      "title": "Licenses",
+      "type": "array"
+    },
+    "suppressed_count": {
+      "default": 0,
+      "title": "Suppressed Count",
+      "type": "integer"
+    },
+    "expired_suppressions": {
+      "items": {
+        "$ref": "#/$defs/SuppressionRecord"
+      },
+      "title": "Expired Suppressions",
+      "type": "array"
+    },
+    "policy_violations": {
+      "items": {
+        "$ref": "#/$defs/PolicyViolation"
+      },
+      "title": "Policy Violations",
       "type": "array"
     }
   },

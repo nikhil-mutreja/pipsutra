@@ -99,7 +99,7 @@ def test_fail_on_none_never_blocks() -> None:
 def test_version_command_displays_developer_attribution() -> None:
     result = runner.invoke(app, ["version"])
     assert result.exit_code == 0
-    assert "PipSutra 0.1.0" in result.output
+    assert "PipSutra 0.2.0" in result.output
     assert "Developed by Nikhil Mutreja" in result.output
 
 
