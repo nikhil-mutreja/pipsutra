@@ -244,7 +244,7 @@ Score bands are 0–19 LOW, 20–44 MEDIUM, 45–74 HIGH, and 75–100 CRITICAL.
 Incomplete checks force the overall level to `UNKNOWN`. The score is a
 prioritization heuristic, not a calibrated probability or safety certification.
 The JSON report schema is published at
-[`docs/schemas/scan-report.schema.json`](docs/schemas/scan-report.schema.json).
+[`docs/schemas/scan-report.schema.json`](https://github.com/nikhil-mutreja/pipsutra/blob/main/docs/schemas/scan-report.schema.json).
 
 ## Development
 
@@ -258,18 +258,18 @@ mypy src
 
 ## Changelog
 
-See [CHANGELOG.md](CHANGELOG.md).
+See [CHANGELOG.md](https://github.com/nikhil-mutreja/pipsutra/blob/main/CHANGELOG.md).
 
 ## Releasing
 
-See [docs/RELEASING.md](docs/RELEASING.md) for the release workflow and the
+See [docs/RELEASING.md](https://github.com/nikhil-mutreja/pipsutra/blob/main/docs/RELEASING.md) for the release workflow and the
 required PyPI Trusted Publishing setup.
 
 ## Security reporting
 
-Please see [SECURITY.md](SECURITY.md). Do not use PipSutra as the sole control
+Please see [SECURITY.md](https://github.com/nikhil-mutreja/pipsutra/blob/main/SECURITY.md). Do not use PipSutra as the sole control
 for production security decisions.
 
 ## License
 
-Apache-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
+Apache-2.0. See [LICENSE](https://github.com/nikhil-mutreja/pipsutra/blob/main/LICENSE) and [NOTICE](https://github.com/nikhil-mutreja/pipsutra/blob/main/NOTICE).

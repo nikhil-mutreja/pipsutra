@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "pipsutra"
-version = "0.2.1"
+version = "0.2.2"
 description = "Python dependency trust and security analysis, developed by Nikhil Mutreja"
 readme = "README.md"
 authors = [{ name = "Nikhil Mutreja" }]
@@ -38,6 +38,12 @@ dev = [
   "ruff>=0.5",
   "mypy>=1.10",
 ]
+
+[project.urls]
+Homepage = "https://github.com/nikhil-mutreja/pipsutra"
+Repository = "https://github.com/nikhil-mutreja/pipsutra"
+Changelog = "https://github.com/nikhil-mutreja/pipsutra/blob/main/CHANGELOG.md"
+Issues = "https://github.com/nikhil-mutreja/pipsutra/issues"
 
 [project.scripts]
 pipsutra = "pipsutra.cli:app"

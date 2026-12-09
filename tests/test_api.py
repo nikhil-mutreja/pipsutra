@@ -149,7 +149,7 @@ def test_scan_report_contains_tool_version_and_attribution(tmp_path: Path) -> No
     report = scan_project(project, environment, check_vulnerabilities=False)
 
     assert report.tool == "PipSutra"
-    assert report.tool_version == "0.2.1"
+    assert report.tool_version == "0.2.2"
 
 
 def test_scan_report_serializes_to_json(tmp_path: Path) -> None:

@@ -2,6 +2,13 @@
 
 All notable changes to PipSutra are documented here.
 
+## [0.2.2] - 2026-12-09
+
+### Fixed
+
+- Use absolute GitHub URLs in `README.md` so documentation, schema, changelog,
+  security, and license links work on PyPI, and add `[project.urls]` metadata.
+
 ## [0.2.1] - 2026-12-01
 
 ### Fixed
